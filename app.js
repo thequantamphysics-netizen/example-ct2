@@ -33,10 +33,46 @@ function toLocalInputValue(isoString) {
 
 function createInitialState() {
   const members = [
-    { id: "m1", name: "Aarav Sharma", email: "aarav@skillswap.edu" },
-    { id: "m2", name: "Diya Verma", email: "diya@skillswap.edu" },
-    { id: "m3", name: "Rohan Nair", email: "rohan@skillswap.edu" },
-    { id: "m4", name: "Ananya Iyer", email: "ananya@skillswap.edu" }
+    {
+      id: "m1",
+      name: "Aarav Sharma",
+      email: "aarav@skillswap.edu",
+      avatar: "🐍",
+      roll: "2024CS0421",
+      course: "B.Tech CSE, 3rd year",
+      skills: ["Python", "Git & GitHub", "Algorithms"],
+      bio: "Computer science student. I like clean code and hard problems."
+    },
+    {
+      id: "m2",
+      name: "Diya Verma",
+      email: "diya@skillswap.edu",
+      avatar: "🎨",
+      roll: "2023DS0117",
+      course: "B.Des Interaction Design, 4th year",
+      skills: ["Figma", "CSS Grid", "Design Systems"],
+      bio: "Design student. I turn rough ideas into clean wireframes."
+    },
+    {
+      id: "m3",
+      name: "Rohan Nair",
+      email: "rohan@skillswap.edu",
+      avatar: "💬",
+      roll: "2024EE0223",
+      course: "B.Tech EEE, 2nd year",
+      skills: ["Spanish", "Japanese", "Linear Algebra"],
+      bio: "Language nerd. Happy to practise Spanish or Japanese with you."
+    },
+    {
+      id: "m4",
+      name: "Ananya Iyer",
+      email: "ananya@skillswap.edu",
+      avatar: "🎸",
+      roll: "2022ME0098",
+      course: "B.Tech Mechanical, 4th year",
+      skills: ["Guitar", "Music Theory", "Ear Training"],
+      bio: "Music club lead. I teach guitar basics and rhythm work."
+    }
   ];
 
   const offers = [
@@ -291,7 +327,8 @@ function createInitialState() {
     members,
     offers,
     bookings,
-    ledger
+    ledger,
+    messages: []
   };
 }
 
@@ -309,6 +346,20 @@ class SkillSwapStore {
       if (!parsed || !Array.isArray(parsed.members) || !Array.isArray(parsed.offers)) {
         return createInitialState();
       }
+      if (!Array.isArray(parsed.bookings)) parsed.bookings = [];
+      if (!Array.isArray(parsed.ledger)) parsed.ledger = [];
+      if (!Array.isArray(parsed.messages)) parsed.messages = [];
+      parsed.members.forEach((m) => {
+        if (!m.avatar) m.avatar = "🙂";
+        if (!m.roll) m.roll = ROLL_NUMBER;
+        if (!m.course) m.course = "";
+        if (!Array.isArray(m.skills)) m.skills = [];
+        if (typeof m.bio !== "string") m.bio = "";
+      });
+      parsed.bookings.forEach((b) => {
+        if (!b.mode) b.mode = "chat";
+        if (!b.access) b.access = { status: "none", requestedAt: null, respondedAt: null };
+      });
       return parsed;
     } catch {
       return createInitialState();
@@ -421,7 +472,7 @@ class SkillSwapStore {
     return this.state.bookings.filter((b) => b.learnerId === learnerId && b.status === "Booked");
   }
 
-  bookSlot(offerId, slotId) {
+  bookSlot(offerId, slotId, sessionMode = "chat") {
     const learner = this.getActiveMember();
     const offer = this.getOfferById(offerId);
     if (!learner || !offer) {
@@ -430,6 +481,10 @@ class SkillSwapStore {
 
     if (offer.mentorId === learner.id) {
       return { ok: false, error: "Blocked: You cannot book your own skill offer." };
+    }
+
+    if (!["chat", "video", "both"].includes(sessionMode)) {
+      return { ok: false, error: "Blocked: Please choose a valid session type." };
     }
 
     const slot = (offer.slots || []).find((s) => s.id === slotId);
@@ -484,6 +539,8 @@ class SkillSwapStore {
       startIso: slot.startIso,
       cost: offer.cost,
       status: "Booked",
+      mode: sessionMode,
+      access: { status: "none", requestedAt: null, respondedAt: null },
       rating: null,
       createdAt: new Date().toISOString()
     });
@@ -579,6 +636,165 @@ class SkillSwapStore {
 
     this.save();
     return { ok: true, message: `Rated ${rating}/5! Offer average rating updated.` };
+  }
+
+  updateProfile({ name, avatar, roll, course, skills, bio }) {
+    const member = this.getActiveMember();
+    if (!member) return { ok: false, error: "No active member found." };
+    const cleanName = String(name || "").trim();
+    if (!cleanName) return { ok: false, error: "Name cannot be empty." };
+
+    member.name = cleanName;
+    member.avatar = String(avatar || "").trim() || "🙂";
+    member.roll = String(roll || "").trim();
+    member.course = String(course || "").trim();
+    member.bio = String(bio || "").trim();
+    member.skills = String(skills || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    this.save();
+    return { ok: true, message: "Profile saved." };
+  }
+
+  getBookingById(id) {
+    return this.state.bookings.find((b) => b.id === id) || null;
+  }
+
+  deleteBooking(bookingId) {
+    const member = this.getActiveMember();
+    const index = this.state.bookings.findIndex((b) => b.id === bookingId);
+    if (index === -1) return { ok: false, error: "Booking not found." };
+
+    const booking = this.state.bookings[index];
+    if (booking.learnerId !== member.id) {
+      return { ok: false, error: "Only the learner can delete this booking." };
+    }
+
+    let refund = 0;
+    if (booking.status === "Booked") {
+      refund = booking.cost;
+      const offer = this.getOfferById(booking.offerId);
+      if (offer) {
+        const slot = (offer.slots || []).find((s) => s.id === booking.slotId);
+        if (slot && slot.bookedBy === booking.learnerId) slot.bookedBy = null;
+      }
+      this.addLedgerEntry({
+        memberId: booking.learnerId,
+        type: "refund",
+        delta: refund,
+        bookingId: booking.id,
+        offerTitle: offer ? offer.title : "Skill Session"
+      });
+    }
+
+    this.state.bookings.splice(index, 1);
+    this.state.messages = this.state.messages.filter((m) => m.bookingId !== bookingId);
+    this.save();
+
+    return {
+      ok: true,
+      message: refund > 0
+        ? `Booking ${bookingId} deleted. ${refund} cr refunded and the slot is open again.`
+        : `Booking ${bookingId} deleted from your list.`
+    };
+  }
+
+  requestMentorAccess(bookingId) {
+    const member = this.getActiveMember();
+    const booking = this.getBookingById(bookingId);
+    if (!booking) return { ok: false, error: "Booking not found." };
+    if (booking.learnerId !== member.id) {
+      return { ok: false, error: "Only the learner can send this request." };
+    }
+    if (booking.status !== "Booked") {
+      return { ok: false, error: `Cannot send a request on a ${booking.status} session.` };
+    }
+    if (booking.access.status === "pending") {
+      return { ok: false, error: "Request already sent. Please wait for the mentor to accept." };
+    }
+    if (booking.access.status === "accepted") {
+      return { ok: false, error: "The mentor already accepted this session." };
+    }
+
+    booking.access = {
+      status: "pending",
+      requestedAt: new Date().toISOString(),
+      respondedAt: null
+    };
+    this.save();
+    const mentor = this.getMemberById(booking.mentorId);
+    return {
+      ok: true,
+      message: `Request sent to ${mentor ? mentor.name : "the mentor"}. Chat and video call open after the mentor accepts.`
+    };
+  }
+
+  respondMentorAccess(bookingId, accept) {
+    const member = this.getActiveMember();
+    const booking = this.getBookingById(bookingId);
+    if (!booking) return { ok: false, error: "Booking not found." };
+    if (booking.mentorId !== member.id) {
+      return { ok: false, error: "Only this session's mentor can answer the request." };
+    }
+    if (booking.access.status !== "pending") {
+      return { ok: false, error: "There is no pending request on this session." };
+    }
+
+    booking.access.status = accept ? "accepted" : "declined";
+    booking.access.respondedAt = new Date().toISOString();
+    this.save();
+
+    const learner = this.getMemberById(booking.learnerId);
+    return {
+      ok: true,
+      message: accept
+        ? `Request accepted. ${learner ? learner.name : "The learner"} can now chat or join the video call.`
+        : "Request declined. The learner can send a new request later."
+    };
+  }
+
+  getInteractionAccess(booking) {
+    const accepted = Boolean(booking && booking.access && booking.access.status === "accepted");
+    const mode = booking ? booking.mode : "chat";
+    return {
+      accepted,
+      chat: accepted && (mode === "chat" || mode === "both"),
+      video: accepted && (mode === "video" || mode === "both")
+    };
+  }
+
+  getMessages(bookingId) {
+    return this.state.messages
+      .filter((m) => m.bookingId === bookingId)
+      .sort((a, b) => new Date(a.at) - new Date(b.at));
+  }
+
+  sendMessage(bookingId, text) {
+    const member = this.getActiveMember();
+    const booking = this.getBookingById(bookingId);
+    if (!booking) return { ok: false, error: "Booking not found." };
+    if (booking.learnerId !== member.id && booking.mentorId !== member.id) {
+      return { ok: false, error: "Only the learner and the mentor can use this chat." };
+    }
+    if (!this.getInteractionAccess(booking).chat) {
+      return { ok: false, error: "Chat is locked until the mentor accepts the request." };
+    }
+
+    const clean = String(text || "").trim();
+    if (!clean) return { ok: false, error: "Message cannot be empty." };
+    if (clean.length > 500) return { ok: false, error: "Message is too long (max 500 characters)." };
+
+    this.state.messages.push({
+      id: `MSG-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      bookingId,
+      senderId: member.id,
+      text: clean,
+      at: new Date().toISOString()
+    });
+    this.save();
+    return { ok: true };
   }
 
   createOffer({ title, category, level, duration, cost, slotIsoList }) {
@@ -737,8 +953,45 @@ const els = {
   addSlotRowBtn: document.getElementById("add-slot-row-btn"),
   mentorBookingsContainer: document.getElementById("mentor-bookings-container"),
   mentorCompletionBanner: document.getElementById("mentor-completion-banner"),
-  mentorOffersContainer: document.getElementById("mentor-offers-container")
+  mentorOffersContainer: document.getElementById("mentor-offers-container"),
+
+  bookingModeSelect: document.getElementById("booking-mode-select"),
+
+  profileCard: document.getElementById("profile-card"),
+  profileForm: document.getElementById("profile-form"),
+  profileName: document.getElementById("profile-name"),
+  profileAvatar: document.getElementById("profile-avatar"),
+  profileEmail: document.getElementById("profile-email"),
+  profileRoll: document.getElementById("profile-roll"),
+  profileCourse: document.getElementById("profile-course"),
+  profileSkills: document.getElementById("profile-skills"),
+  profileBio: document.getElementById("profile-bio"),
+
+  chatModal: document.getElementById("chat-modal"),
+  closeChatModal: document.getElementById("close-chat-modal"),
+  chatTitle: document.getElementById("chat-title"),
+  chatSubtitle: document.getElementById("chat-subtitle"),
+  chatLog: document.getElementById("chat-log"),
+  chatForm: document.getElementById("chat-form"),
+  chatInput: document.getElementById("chat-input"),
+
+  callModal: document.getElementById("call-modal"),
+  callBookingId: document.getElementById("call-booking-id"),
+  callTimer: document.getElementById("call-timer"),
+  callSelfName: document.getElementById("call-self-name"),
+  callSelfAvatar: document.getElementById("call-self-avatar"),
+  callPeerName: document.getElementById("call-peer-name"),
+  callPeerAvatar: document.getElementById("call-peer-avatar"),
+  callLocalVideo: document.getElementById("call-local-video"),
+  callMuteBtn: document.getElementById("call-mute-btn"),
+  callCameraBtn: document.getElementById("call-camera-btn"),
+  callEndBtn: document.getElementById("call-end-btn")
 };
+
+const SESSION_MODE_LABELS = { chat: "Chat", video: "Video Call", both: "Chat + Video" };
+
+let activeChatBookingId = null;
+let callState = { bookingId: null, seconds: 0, timerId: null, stream: null, micOn: true, cameraOn: false };
 
 function showFeedback(message, type = "success") {
   els.banner.textContent = message;
@@ -1041,6 +1294,103 @@ function renderBookingTab() {
   }
 }
 
+function escapeHtml(text) {
+  return String(text)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function accessStatusTag(booking) {
+  const status = booking.access ? booking.access.status : "none";
+  if (status === "accepted") return `<span class="status-pill status-Completed">Accepted</span>`;
+  if (status === "pending") return `<span class="status-pill status-Booked">Pending</span>`;
+  if (status === "declined") return `<span class="status-pill status-Cancelled">Declined</span>`;
+  return `<span class="muted small">Not requested</span>`;
+}
+
+function learnerConnectCell(booking) {
+  if (booking.status === "Cancelled") return `<span class="muted">—</span>`;
+  const status = booking.access ? booking.access.status : "none";
+  const access = store.getInteractionAccess(booking);
+  const parts = [];
+
+  if (status === "none" || status === "declined") {
+    parts.push(
+      `<button type="button" class="btn btn-primary btn-sm" data-request-id="${booking.id}">${status === "declined" ? "Request Again" : "Send Request"}</button>`
+    );
+  } else if (status === "pending") {
+    parts.push(`<span class="muted small">Waiting for mentor</span>`);
+  }
+
+  if (access.chat) {
+    parts.push(`<button type="button" class="btn btn-outline btn-sm" data-chat-id="${booking.id}">Chat</button>`);
+  }
+  if (access.video) {
+    parts.push(`<button type="button" class="btn btn-outline btn-sm" data-call-id="${booking.id}">Video Call</button>`);
+  }
+
+  return `<div class="row-actions">${parts.join("")}</div>`;
+}
+
+function mentorAccessCell(booking) {
+  const status = booking.access ? booking.access.status : "none";
+  const access = store.getInteractionAccess(booking);
+  const parts = [];
+
+  if (status === "pending") {
+    parts.push(`<button type="button" class="btn btn-primary btn-sm" data-accept-id="${booking.id}">Accept</button>`);
+    parts.push(`<button type="button" class="btn btn-danger-outline btn-sm" data-decline-id="${booking.id}">Decline</button>`);
+  } else if (status === "accepted") {
+    if (access.chat) {
+      parts.push(`<button type="button" class="btn btn-outline btn-sm" data-chat-id="${booking.id}">Chat</button>`);
+    }
+    if (access.video) {
+      parts.push(`<button type="button" class="btn btn-outline btn-sm" data-call-id="${booking.id}">Join Call</button>`);
+    }
+  } else {
+    parts.push(`<span class="muted small">No request</span>`);
+  }
+
+  return `<div class="row-actions">${parts.join("")}</div>`;
+}
+
+function bindSessionActionButtons(container) {
+  container.querySelectorAll("[data-request-id]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const res = store.requestMentorAccess(btn.dataset.requestId);
+      showFeedback(res.ok ? res.message : res.error, res.ok ? "success" : "error");
+      renderAll();
+    });
+  });
+
+  container.querySelectorAll("[data-accept-id]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const res = store.respondMentorAccess(btn.dataset.acceptId, true);
+      showFeedback(res.ok ? res.message : res.error, res.ok ? "success" : "error");
+      renderAll();
+    });
+  });
+
+  container.querySelectorAll("[data-decline-id]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const res = store.respondMentorAccess(btn.dataset.declineId, false);
+      showFeedback(res.ok ? res.message : res.error, res.ok ? "success" : "error");
+      renderAll();
+    });
+  });
+
+  container.querySelectorAll("[data-chat-id]").forEach((btn) => {
+    btn.addEventListener("click", () => openChat(btn.dataset.chatId));
+  });
+
+  container.querySelectorAll("[data-call-id]").forEach((btn) => {
+    btn.addEventListener("click", () => startVideoCall(btn.dataset.callId));
+  });
+}
+
 function renderMySessions() {
   const active = store.getActiveMember();
   const mine = store.state.bookings
@@ -1061,7 +1411,9 @@ function renderMySessions() {
           <th>Mentor</th>
           <th>Time</th>
           <th>Credits</th>
+          <th>Session</th>
           <th>Status</th>
+          <th>Mentor Access</th>
           <th>Action / Rating</th>
         </tr>
       </thead>
@@ -1072,14 +1424,26 @@ function renderMySessions() {
             const mentor = store.getMemberById(b.mentorId);
             let actionCol = `<span class="muted">—</span>`;
 
+            const deleteBtn = `<button type="button" class="btn btn-danger-outline btn-sm" data-delete-id="${b.id}">Delete</button>`;
+
             if (b.status === "Booked") {
-              actionCol = `<button type="button" class="btn btn-danger-outline btn-sm" data-cancel-id="${b.id}">Cancel Session</button>`;
+              actionCol = `
+                <div class="row-actions">
+                  <button type="button" class="btn btn-outline btn-sm" data-cancel-id="${b.id}">Cancel</button>
+                  ${deleteBtn}
+                </div>
+              `;
             } else if (b.status === "Completed") {
               if (b.rating !== null && b.rating !== undefined) {
-                actionCol = `<span class="tag">Rated: ${b.rating}/5 ★</span>`;
+                actionCol = `
+                  <div class="row-actions">
+                    <span class="tag">Rated: ${b.rating}/5 ★</span>
+                    ${deleteBtn}
+                  </div>
+                `;
               } else {
                 actionCol = `
-                  <div style="display:flex;gap:6px;align-items:center;">
+                  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
                     <select data-rating-for="${b.id}">
                       <option value="5">5 ★</option>
                       <option value="4">4 ★</option>
@@ -1088,9 +1452,12 @@ function renderMySessions() {
                       <option value="1">1 ★</option>
                     </select>
                     <button type="button" class="btn btn-primary btn-sm" data-rate-id="${b.id}">Rate</button>
+                    ${deleteBtn}
                   </div>
                 `;
               }
+            } else {
+              actionCol = `<div class="row-actions">${deleteBtn}</div>`;
             }
 
             return `
@@ -1100,7 +1467,9 @@ function renderMySessions() {
                 <td>${mentor ? mentor.name : "Mentor"}</td>
                 <td>${formatDateTime(b.startIso)}</td>
                 <td>${b.cost} cr</td>
+                <td>${SESSION_MODE_LABELS[b.mode] || "Chat"}</td>
                 <td><span class="status-pill status-${b.status}">${b.status}</span></td>
+                <td>${accessStatusTag(b)}${learnerConnectCell(b)}</td>
                 <td>${actionCol}</td>
               </tr>
             `;
@@ -1127,6 +1496,18 @@ function renderMySessions() {
       renderAll();
     });
   });
+
+  els.mySessionsContainer.querySelectorAll("[data-delete-id]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const ok = window.confirm("Delete this booking from your list? A booked session is refunded and its slot reopens.");
+      if (!ok) return;
+      const res = store.deleteBooking(btn.dataset.deleteId);
+      showFeedback(res.ok ? res.message : res.error, res.ok ? "success" : "error");
+      renderAll();
+    });
+  });
+
+  bindSessionActionButtons(els.mySessionsContainer);
 }
 
 function renderMentorDesk() {
@@ -1147,8 +1528,10 @@ function renderMentorDesk() {
             <th>Booking ID</th>
             <th>Skill</th>
             <th>Learner</th>
+            <th>Session</th>
             <th>Credits</th>
             <th>Status</th>
+            <th>Request</th>
             <th>Action</th>
           </tr>
         </thead>
@@ -1164,8 +1547,10 @@ function renderMentorDesk() {
                   <td><code>${b.id}</code></td>
                   <td>${offer ? offer.title : "Skill"}</td>
                   <td>${learner ? learner.name : "Learner"}</td>
+                  <td>${SESSION_MODE_LABELS[b.mode] || "Chat"}</td>
                   <td>${b.cost} cr</td>
                   <td><span class="status-pill status-${b.status}">${b.status}</span></td>
+                  <td>${mentorAccessCell(b)}</td>
                   <td>
                     ${
                       showComplete
@@ -1188,6 +1573,7 @@ function renderMentorDesk() {
         renderAll();
       });
     });
+    bindSessionActionButtons(els.mentorBookingsContainer);
   }
 
   if (store.state.lastMentorCompletion) {
@@ -1239,6 +1625,205 @@ function renderMentorDesk() {
   }
 }
 
+function renderProfile() {
+  const active = store.getActiveMember();
+  const asLearner = store.state.bookings.filter((b) => b.learnerId === active.id);
+  const asMentor = store.state.bookings.filter((b) => b.mentorId === active.id);
+  const completed = asLearner.filter((b) => b.status === "Completed");
+  const rated = completed.filter((b) => b.rating !== null && b.rating !== undefined);
+  const avgGiven = rated.length
+    ? (rated.reduce((sum, b) => sum + b.rating, 0) / rated.length).toFixed(1)
+    : "—";
+  const myOffers = store.state.offers.filter((o) => o.mentorId === active.id);
+  const ratedOffers = myOffers.filter((o) => o.ratingCount > 0);
+  const avgReceived = ratedOffers.length
+    ? (
+        ratedOffers.reduce((sum, o) => sum + o.ratingSum / o.ratingCount, 0) / ratedOffers.length
+      ).toFixed(1)
+    : "New";
+
+  els.profileCard.innerHTML = `
+    <div class="profile-identity">
+      <div class="profile-avatar">${escapeHtml(active.avatar || "🙂")}</div>
+      <div>
+        <h3>${escapeHtml(active.name)}</h3>
+        <p class="muted small">${escapeHtml(active.email)}</p>
+        <p class="muted small">${escapeHtml(active.course || "Course not set")} · Roll No ${escapeHtml(active.roll || ROLL_NUMBER)}</p>
+      </div>
+    </div>
+    <p class="profile-bio">${active.bio ? escapeHtml(active.bio) : "No bio yet. Add a short intro in the form."}</p>
+    <div class="profile-skills">
+      ${(active.skills || []).length
+        ? active.skills.map((s) => `<span class="tag">${escapeHtml(s)}</span>`).join("")
+        : `<span class="muted small">No skills added yet.</span>`}
+    </div>
+    <div class="profile-stats">
+      <div><strong>${store.getBalance(active.id)} cr</strong><span>Wallet</span></div>
+      <div><strong>${asLearner.length}</strong><span>Sessions booked</span></div>
+      <div><strong>${completed.length}</strong><span>Completed</span></div>
+      <div><strong>${asMentor.length}</strong><span>Taught</span></div>
+      <div><strong>${avgGiven} ★</strong><span>Avg rating given</span></div>
+      <div><strong>${avgReceived} ★</strong><span>Mentor rating</span></div>
+    </div>
+  `;
+
+  if (els.profileForm.contains(document.activeElement)) return;
+  els.profileName.value = active.name;
+  els.profileAvatar.value = active.avatar || "";
+  els.profileEmail.value = active.email;
+  els.profileRoll.value = active.roll || "";
+  els.profileCourse.value = active.course || "";
+  els.profileSkills.value = (active.skills || []).join(", ");
+  els.profileBio.value = active.bio || "";
+}
+
+function openChat(bookingId) {
+  const booking = store.getBookingById(bookingId);
+  if (!booking) {
+    showFeedback("Booking not found.", "error");
+    return;
+  }
+  if (!store.getInteractionAccess(booking).chat) {
+    showFeedback("Chat is locked. Send a request and wait for the mentor to accept it.", "error");
+    return;
+  }
+  activeChatBookingId = bookingId;
+  els.chatModal.classList.remove("hidden");
+  renderChat();
+  els.chatInput.focus();
+}
+
+function closeChat() {
+  activeChatBookingId = null;
+  els.chatModal.classList.add("hidden");
+}
+
+function renderChat() {
+  if (!activeChatBookingId) return;
+  const booking = store.getBookingById(activeChatBookingId);
+  if (!booking) {
+    closeChat();
+    return;
+  }
+
+  const active = store.getActiveMember();
+  const isLearner = booking.learnerId === active.id;
+  const other = store.getMemberById(isLearner ? booking.mentorId : booking.learnerId);
+  const offer = store.getOfferById(booking.offerId);
+
+  els.chatTitle.textContent = `Chat with ${other ? other.name : "member"}`;
+  els.chatSubtitle.textContent = `${offer ? offer.title : "Session"} · ${booking.id} · ${SESSION_MODE_LABELS[booking.mode] || "Chat"} session`;
+
+  const messages = store.getMessages(booking.id);
+  if (messages.length === 0) {
+    els.chatLog.innerHTML = `<div class="empty-state">No messages yet. Say hello and agree on the session plan.</div>`;
+  } else {
+    els.chatLog.innerHTML = messages
+      .map((m) => {
+        const mine = m.senderId === active.id;
+        const sender = store.getMemberById(m.senderId);
+        return `
+          <div class="chat-msg ${mine ? "mine" : "theirs"}">
+            <div class="chat-meta">${mine ? "You" : escapeHtml(sender ? sender.name : "Member")} · ${formatDateTime(m.at)}</div>
+            <div class="chat-bubble">${escapeHtml(m.text)}</div>
+          </div>
+        `;
+      })
+      .join("");
+    els.chatLog.scrollTop = els.chatLog.scrollHeight;
+  }
+}
+
+function endVideoCall(keepQuiet = false) {
+  if (callState.timerId) clearInterval(callState.timerId);
+  if (callState.stream) callState.stream.getTracks().forEach((t) => t.stop());
+
+  const minutes = Math.floor(callState.seconds / 60);
+  const seconds = callState.seconds % 60;
+  callState = { bookingId: null, seconds: 0, timerId: null, stream: null, micOn: true, cameraOn: false };
+
+  els.callLocalVideo.srcObject = null;
+  els.callLocalVideo.classList.remove("active");
+  els.callModal.classList.add("hidden");
+  els.callTimer.textContent = "00:00";
+  els.callMuteBtn.textContent = "Mic On";
+  els.callCameraBtn.textContent = "Camera Off";
+
+  if (!keepQuiet) {
+    showFeedback(`Video call ended. Duration ${minutes}m ${String(seconds).padStart(2, "0")}s.`, "success");
+  }
+}
+
+function startVideoCall(bookingId) {
+  const booking = store.getBookingById(bookingId);
+  if (!booking) {
+    showFeedback("Booking not found.", "error");
+    return;
+  }
+  if (!store.getInteractionAccess(booking).video) {
+    showFeedback("Video call is locked. Send a request and wait for the mentor to accept it.", "error");
+    return;
+  }
+
+  if (callState.timerId) endVideoCall(true);
+
+  const active = store.getActiveMember();
+  const isLearner = booking.learnerId === active.id;
+  const other = store.getMemberById(isLearner ? booking.mentorId : booking.learnerId);
+
+  callState = { bookingId, seconds: 0, timerId: null, stream: null, micOn: true, cameraOn: false };
+  els.callBookingId.textContent = booking.id;
+  els.callSelfName.textContent = active.name;
+  els.callSelfAvatar.textContent = active.avatar || "🙂";
+  els.callPeerName.textContent = `${other ? other.name : "Member"} · ${isLearner ? "Mentor" : "Learner"}`;
+  els.callPeerAvatar.textContent = other && other.avatar ? other.avatar : "🎓";
+  els.callTimer.textContent = "00:00";
+  els.callMuteBtn.textContent = "Mic On";
+  els.callCameraBtn.textContent = "Camera Off";
+  els.callModal.classList.remove("hidden");
+
+  callState.timerId = setInterval(() => {
+    callState.seconds += 1;
+    const m = String(Math.floor(callState.seconds / 60)).padStart(2, "0");
+    const s = String(callState.seconds % 60).padStart(2, "0");
+    els.callTimer.textContent = `${m}:${s}`;
+  }, 1000);
+
+  showCameraPreview();
+}
+
+function showCameraPreview() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+  navigator.mediaDevices
+    .getUserMedia({ video: true, audio: false })
+    .then((stream) => {
+      if (!callState.timerId) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      callState.stream = stream;
+      callState.cameraOn = true;
+      els.callLocalVideo.srcObject = stream;
+      els.callLocalVideo.classList.add("active");
+      els.callCameraBtn.textContent = "Camera On";
+    })
+    .catch(() => {
+      callState.cameraOn = false;
+      els.callCameraBtn.textContent = "Camera Off";
+    });
+}
+
+function stopCameraPreview() {
+  if (callState.stream) {
+    callState.stream.getTracks().forEach((t) => t.stop());
+    callState.stream = null;
+  }
+  callState.cameraOn = false;
+  els.callLocalVideo.srcObject = null;
+  els.callLocalVideo.classList.remove("active");
+  els.callCameraBtn.textContent = "Camera Off";
+}
+
 function renderAll() {
   renderHeader();
   renderMarketplace();
@@ -1246,6 +1831,8 @@ function renderAll() {
   renderBookingTab();
   renderMySessions();
   renderMentorDesk();
+  renderProfile();
+  if (activeChatBookingId) renderChat();
 }
 
 // ==================== EVENT LISTENERS ====================
@@ -1354,7 +1941,11 @@ els.ledgerSearchInput.addEventListener("input", renderWallet);
 els.bookingOfferSelect.addEventListener("change", renderBookingTab);
 
 els.confirmBookingBtn.addEventListener("click", () => {
-  const res = store.bookSlot(els.bookingOfferSelect.value, els.bookingSlotSelect.value);
+  const res = store.bookSlot(
+    els.bookingOfferSelect.value,
+    els.bookingSlotSelect.value,
+    els.bookingModeSelect.value
+  );
   showFeedback(res.ok ? res.message : res.error, res.ok ? "success" : "error");
   renderAll();
 });
@@ -1381,6 +1972,51 @@ els.createOfferForm.addEventListener("submit", (e) => {
     els.slotInputsList.innerHTML = "";
     addSlotInputRow(isoFromOffset(24));
     renderAll();
+  }
+});
+
+els.profileForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const res = store.updateProfile({
+    name: els.profileName.value,
+    avatar: els.profileAvatar.value,
+    roll: els.profileRoll.value,
+    course: els.profileCourse.value,
+    skills: els.profileSkills.value,
+    bio: els.profileBio.value
+  });
+  showFeedback(res.ok ? res.message : res.error, res.ok ? "success" : "error");
+  if (res.ok) renderAll();
+});
+
+els.closeChatModal.addEventListener("click", closeChat);
+
+els.chatForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (!activeChatBookingId) return;
+  const res = store.sendMessage(activeChatBookingId, els.chatInput.value);
+  if (!res.ok) {
+    showFeedback(res.error, "error");
+    return;
+  }
+  els.chatInput.value = "";
+  renderChat();
+  renderMySessions();
+  renderMentorDesk();
+});
+
+els.callEndBtn.addEventListener("click", () => endVideoCall());
+
+els.callMuteBtn.addEventListener("click", () => {
+  callState.micOn = !callState.micOn;
+  els.callMuteBtn.textContent = callState.micOn ? "Mic On" : "Mic Off";
+});
+
+els.callCameraBtn.addEventListener("click", () => {
+  if (callState.cameraOn) {
+    stopCameraPreview();
+  } else {
+    showCameraPreview();
   }
 });
 

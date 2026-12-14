@@ -192,6 +192,7 @@
       <button type="button" class="nav-tab" data-tab="wallet">Wallet &amp; Ledger</button>
       <button type="button" class="nav-tab" data-tab="mentor">Mentor Desk</button>
       <button type="button" class="nav-tab" data-tab="publish">Publish Offer</button>
+      <button type="button" class="nav-tab" data-tab="profile">My Profile</button>
     </nav>
 
     <main class="app-main">
@@ -251,6 +252,16 @@
             <span>Available time slot</span>
             <select id="booking-slot-select"></select>
           </label>
+
+          <label class="field">
+            <span>Session type</span>
+            <select id="booking-mode-select">
+              <option value="chat">Chat with mentor</option>
+              <option value="video">Video call with mentor</option>
+              <option value="both">Chat + Video call</option>
+            </select>
+          </label>
+          <p class="hint-line">You must send a request and the mentor must accept it before chat or a video call opens.</p>
 
           <button type="button" class="btn btn-primary" id="confirm-booking-btn">Confirm Booking</button>
           <div id="booking-confirmation-box" class="confirmation-box hidden"></div>
@@ -363,6 +374,55 @@
           <button type="submit" class="btn btn-primary">Publish Offer</button>
         </form>
       </section>
+
+      <!-- Profile -->
+      <section class="module-section" id="tab-profile">
+        <div class="section-title-row">
+          <div>
+            <h2>My Profile</h2>
+            <p class="muted">Your own profile, separate from every other member on the platform.</p>
+          </div>
+        </div>
+
+        <div class="profile-grid">
+          <div class="card profile-card" id="profile-card"></div>
+
+          <form class="card profile-form" id="profile-form">
+            <h3 class="sub-heading">Edit profile</h3>
+            <div class="form-grid">
+              <label class="field">
+                <span>Full name</span>
+                <input type="text" id="profile-name" required />
+              </label>
+              <label class="field">
+                <span>Avatar</span>
+                <input type="text" id="profile-avatar" maxlength="4" placeholder="🙂" />
+              </label>
+              <label class="field">
+                <span>College email</span>
+                <input type="email" id="profile-email" disabled />
+              </label>
+              <label class="field">
+                <span>Roll number</span>
+                <input type="text" id="profile-roll" />
+              </label>
+              <label class="field">
+                <span>Department / course</span>
+                <input type="text" id="profile-course" placeholder="e.g. B.Tech CSE, 2nd year" />
+              </label>
+              <label class="field field-wide">
+                <span>Skills you can teach (comma separated)</span>
+                <input type="text" id="profile-skills" placeholder="Python, Figma, Guitar" />
+              </label>
+              <label class="field field-wide">
+                <span>About you</span>
+                <textarea id="profile-bio" rows="3" placeholder="Short intro for other students…"></textarea>
+              </label>
+            </div>
+            <button type="submit" class="btn btn-primary">Save Profile</button>
+          </form>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -402,6 +462,53 @@
           <button type="button" class="link-btn" id="change-email-btn">Change email</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- ==================== SESSION CHAT ==================== -->
+  <div id="chat-modal" class="modal-overlay hidden">
+    <div class="modal-card chat-card">
+      <button type="button" class="modal-close" id="close-chat-modal" aria-label="Close chat">×</button>
+      <div class="chat-head">
+        <span class="modal-icon">💬</span>
+        <div>
+          <h3 id="chat-title">Session Chat</h3>
+          <p class="muted small" id="chat-subtitle"></p>
+        </div>
+      </div>
+      <div class="chat-log" id="chat-log"></div>
+      <form id="chat-form" class="chat-form">
+        <input type="text" id="chat-input" placeholder="Write a message…" autocomplete="off" />
+        <button type="submit" class="btn btn-primary btn-sm">Send</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== VIDEO CALL ==================== -->
+  <div id="call-modal" class="modal-overlay hidden">
+    <div class="call-card">
+      <div class="call-top">
+        <span>Session <code id="call-booking-id"></code></span>
+        <span class="call-timer" id="call-timer">00:00</span>
+      </div>
+      <div class="call-stage">
+        <video id="call-local-video" autoplay playsinline muted></video>
+        <div class="call-fallback" id="call-fallback">
+          <div class="call-avatar" id="call-self-avatar">🙂</div>
+          <p><strong id="call-self-name">You</strong></p>
+          <p class="muted small">Demo call. Your camera is not required.</p>
+        </div>
+        <div class="call-peer">
+          <div class="call-avatar" id="call-peer-avatar">🎓</div>
+          <span id="call-peer-name">Mentor</span>
+        </div>
+        <span class="call-badge" id="call-status-badge">Connected</span>
+      </div>
+      <div class="call-actions">
+        <button type="button" class="btn btn-outline btn-sm" id="call-mute-btn">Mic On</button>
+        <button type="button" class="btn btn-outline btn-sm" id="call-camera-btn">Camera Off</button>
+        <button type="button" class="btn btn-danger-outline btn-sm" id="call-end-btn">End Call</button>
+      </div>
     </div>
   </div>
 
