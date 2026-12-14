@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkillSwap — Peer Skill Exchange & Time-Credit Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- ==================== LANDING PAGE ==================== -->
+  <div id="landing-view" class="landing">
+
+    <header class="site-nav">
+      <a class="brand" href="#">
+        <span class="brand-mark">⇄</span>
+        <span class="brand-name">Skill<span>Swap</span></span>
+      </a>
+      <nav class="site-nav-links">
+        <a href="#" id="nav-explore-link">Explore Skills</a>
+        <a href="#" id="nav-partner-link">For Mentors</a>
+        <a href="#how-it-works">How It Works</a>
+      </nav>
+      <div class="site-nav-actions">
+        <button type="button" class="btn btn-ghost" id="open-signin-btn">Sign In</button>
+        <button type="button" class="btn btn-primary" id="open-start-btn">Get 10 Free Credits</button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="hero-copy">
+        <span class="eyebrow">● Campus skill exchange, powered by time credits</span>
+        <h1>Teach what you know.<br /><span class="grad">Learn what you love.</span></h1>
+        <p>
+          SkillSwap connects students who want to learn with students who can teach.
+          No money changes hands — you earn credits by mentoring and spend them on
+          the skills you want next.
+        </p>
+        <div class="hero-actions">
+          <button type="button" class="btn btn-primary btn-lg" id="hero-start-btn">Start with 10 Credits</button>
+          <button type="button" class="btn btn-outline btn-lg" id="hero-explore-btn">Browse Marketplace</button>
+        </div>
+        <ul class="hero-stats">
+          <li><strong>12+</strong><span>Live skill offers</span></li>
+          <li><strong>3</strong><span>Active bookings cap</span></li>
+          <li><strong>0 ₹</strong><span>Money needed</span></li>
+        </ul>
+      </div>
+
+      <div class="hero-art" aria-hidden="true">
+        <div class="float-card float-card--a">
+          <div class="fc-icon">🐍</div>
+          <div>
+            <div class="fc-title">Python Problem Solving</div>
+            <div class="fc-meta">Aarav · 30 min · 3 cr</div>
+          </div>
+        </div>
+        <div class="float-card float-card--b">
+          <div class="fc-icon">🎨</div>
+          <div>
+            <div class="fc-title">Figma Wireframing</div>
+            <div class="fc-meta">Diya · 30 min · 2 cr</div>
+          </div>
+        </div>
+        <div class="float-card float-card--c">
+          <div class="fc-icon">💬</div>
+          <div>
+            <div class="fc-title">Conversational Spanish</div>
+            <div class="fc-meta">Rohan · 60 min · 2 cr</div>
+          </div>
+        </div>
+        <div class="wallet-badge">
+          <span>Wallet</span>
+          <strong>10 cr</strong>
+        </div>
+        <div class="art-orbit art-orbit--one"></div>
+        <div class="art-orbit art-orbit--two"></div>
+      </div>
+    </section>
+
+    <section class="strip">
+      <span>Python</span><span>Figma</span><span>Spanish</span><span>CSS Grid</span>
+      <span>Git &amp; GitHub</span><span>Guitar</span><span>Linear Algebra</span>
+      <span>Japanese</span><span>Music Theory</span><span>Dynamic Programming</span>
+    </section>
+
+    <section class="how" id="how-it-works">
+      <div class="section-head">
+        <span class="eyebrow">How it works</span>
+        <h2>Three steps. Zero fees.</h2>
+        <p>Every hour you teach pays for an hour you learn. The credits do the rest.</p>
+      </div>
+      <div class="step-grid">
+        <article class="step-card">
+          <span class="step-num">01</span>
+          <h3>Publish a skill</h3>
+          <p>Pick a topic you know, set the length and the credit cost, then add open time slots.</p>
+        </article>
+        <article class="step-card">
+          <span class="step-num">02</span>
+          <h3>Book a peer session</h3>
+          <p>Browse the marketplace, filter by level or category, and reserve a slot with credits.</p>
+        </article>
+        <article class="step-card">
+          <span class="step-num">03</span>
+          <h3>Teach, earn, repeat</h3>
+          <p>After the session the mentor marks it complete and the credits move to their wallet.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="features">
+      <div class="feature-copy">
+        <span class="eyebrow">Built for fairness</span>
+        <h2>A wallet that rewards sharing.</h2>
+        <p>
+          Every new member starts with 10 credits. Book sessions to spend them,
+          mentor peers to earn them back. Each booking, refund and earning is
+          written to a clear ledger you can audit.
+        </p>
+        <ul class="check-list">
+          <li>Email OTP sign-in, no password to remember</li>
+          <li>Automatic credit refunds on cancellation</li>
+          <li>Overlap and booking-limit protection</li>
+          <li>Ratings after every completed session</li>
+        </ul>
+        <button type="button" class="btn btn-primary" id="landing-cta-btn">Create your wallet</button>
+      </div>
+      <div class="feature-panel">
+        <div class="panel-row">
+          <span>Booking confirmed</span><span class="pill-ok">−3 cr</span>
+        </div>
+        <div class="panel-row">
+          <span>Session completed</span><span class="pill-ok">+3 cr</span>
+        </div>
+        <div class="panel-row">
+          <span>Cancelled 4h before</span><span class="pill-ok">+2 cr</span>
+        </div>
+        <div class="panel-total">
+          <span>Wallet balance</span><strong>10 cr</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-band">
+      <h2>Your first lesson is on the house.</h2>
+      <p>Join with 10 credits and book any open slot in the marketplace today.</p>
+      <button type="button" class="btn btn-primary btn-lg" id="cta-start-btn">Get Started Free</button>
+    </section>
+
+    <footer class="site-footer">
+      <div class="brand">
+        <span class="brand-mark">⇄</span>
+        <span class="brand-name">Skill<span>Swap</span></span>
+      </div>
+      <p>Peer skill exchange and time-credit platform for campus communities.</p>
+      <span class="muted small">Demo build · Roll No 2024CS0421</span>
+    </footer>
+  </div>
+
+  <!-- ==================== APP DASHBOARD ==================== -->
+  <div id="app-view" class="app hidden">
+
+    <header class="app-header">
+      <div class="app-header-left">
+        <div class="brand brand-sm">
+          <span class="brand-mark">⇄</span>
+          <span class="brand-name">Skill<span>Swap</span></span>
+        </div>
+        <span class="roll-badge" id="roll-number-badge">Roll No: 2024CS0421</span>
+      </div>
+      <div class="app-header-right">
+        <label class="member-switch">
+          <span>Acting as</span>
+          <select id="member-select"></select>
+        </label>
+        <span class="wallet-pill" id="header-wallet-pill">Wallet: 10 cr · Active: 0/3</span>
+        <button type="button" class="btn btn-outline btn-sm" id="reset-demo-btn">Reset Demo</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="back-to-landing-btn">Landing Page</button>
+        <button type="button" class="btn btn-danger-outline btn-sm" id="logout-btn">Log Out</button>
+      </div>
+    </header>
+
+    <nav class="app-tabs">
+      <button type="button" class="nav-tab active" data-tab="marketplace">Marketplace</button>
+      <button type="button" class="nav-tab" data-tab="booking">Book a Session</button>
+      <button type="button" class="nav-tab" data-tab="sessions">My Sessions</button>
+      <button type="button" class="nav-tab" data-tab="wallet">Wallet &amp; Ledger</button>
+      <button type="button" class="nav-tab" data-tab="mentor">Mentor Desk</button>
+      <button type="button" class="nav-tab" data-tab="publish">Publish Offer</button>
+    </nav>
+
+    <main class="app-main">
+      <div id="feedback-banner" class="feedback-banner hidden"></div>
+
+      <!-- Marketplace -->
+      <section class="module-section active" id="tab-marketplace">
+        <div class="section-title-row">
+          <div>
+            <h2>Skill Marketplace</h2>
+            <p class="muted">Find a peer mentor and book a time slot with credits.</p>
+          </div>
+          <span class="count-chip" id="marketplace-count"></span>
+        </div>
+
+        <div class="filter-bar">
+          <input type="search" id="search-input" placeholder="Search skills, categories or mentors…" />
+          <select id="category-filter">
+            <option value="ALL">Category: All</option>
+          </select>
+          <select id="level-filter">
+            <option value="ALL">Level: All</option>
+            <option value="Beginner">Beginner</option>
+            <option value="Intermediate">Intermediate</option>
+            <option value="Advanced">Advanced</option>
+          </select>
+          <select id="sort-select">
+            <option value="none">Sort: Default</option>
+            <option value="cost-asc">Cost: Low to High</option>
+            <option value="cost-desc">Cost: High to Low</option>
+            <option value="rating-desc">Rating: High to Low</option>
+            <option value="rating-asc">Rating: Low to High</option>
+          </select>
+        </div>
+
+        <div class="marketplace-grid" id="marketplace-grid"></div>
+      </section>
+
+      <!-- Booking -->
+      <section class="module-section" id="tab-booking">
+        <div class="section-title-row">
+          <div>
+            <h2>Book a Session</h2>
+            <p class="muted">Choose an offer, then pick an open slot. Credits are deducted on confirm.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <label class="field">
+            <span>Skill offer</span>
+            <select id="booking-offer-select"></select>
+          </label>
+
+          <div class="offer-detail-strip" id="booking-offer-details"></div>
+
+          <label class="field">
+            <span>Available time slot</span>
+            <select id="booking-slot-select"></select>
+          </label>
+
+          <button type="button" class="btn btn-primary" id="confirm-booking-btn">Confirm Booking</button>
+          <div id="booking-confirmation-box" class="confirmation-box hidden"></div>
+        </div>
+      </section>
+
+      <!-- My Sessions -->
+      <section class="module-section" id="tab-sessions">
+        <div class="section-title-row">
+          <div>
+            <h2>My Sessions</h2>
+            <p class="muted">Cancel a booking, or rate a session after it is completed.</p>
+          </div>
+        </div>
+        <div class="table-card" id="my-sessions-container"></div>
+      </section>
+
+      <!-- Wallet -->
+      <section class="module-section" id="tab-wallet">
+        <div class="section-title-row">
+          <div>
+            <h2>Wallet &amp; Ledger</h2>
+            <p class="muted">Every credit movement on your account, newest first.</p>
+          </div>
+        </div>
+
+        <div class="wallet-summary" id="wallet-summary"></div>
+
+        <div class="table-card">
+          <div class="table-toolbar">
+            <input type="search" id="ledger-search-input" placeholder="Search transactions, booking ID, skill…" />
+          </div>
+          <div id="ledger-container"></div>
+        </div>
+      </section>
+
+      <!-- Mentor Desk -->
+      <section class="module-section" id="tab-mentor">
+        <div class="section-title-row">
+          <div>
+            <h2>Mentor Desk</h2>
+            <p class="muted">Incoming bookings on your offers and the sessions you teach.</p>
+          </div>
+        </div>
+
+        <div class="table-card" id="mentor-bookings-container"></div>
+        <div id="mentor-completion-banner" class="confirmation-box hidden"></div>
+
+        <h3 class="sub-heading">Your published offers</h3>
+        <div class="table-card" id="mentor-offers-container"></div>
+      </section>
+
+      <!-- Publish Offer -->
+      <section class="module-section" id="tab-publish">
+        <div class="section-title-row">
+          <div>
+            <h2>Publish an Offer</h2>
+            <p class="muted">Share a skill, set a credit cost between 1 and 5, and add future slots.</p>
+          </div>
+        </div>
+
+        <form class="card" id="create-offer-form">
+          <div class="form-grid">
+            <label class="field">
+              <span>Offer title</span>
+              <input type="text" id="offer-title" placeholder="e.g. Intro to Public Speaking" required />
+            </label>
+            <label class="field">
+              <span>Category</span>
+              <select id="offer-category">
+                <option>Programming</option>
+                <option>Web Development</option>
+                <option>Design</option>
+                <option>Languages</option>
+                <option>Music</option>
+                <option>Academics</option>
+                <option>Other</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Level</span>
+              <select id="offer-level">
+                <option>Beginner</option>
+                <option>Intermediate</option>
+                <option>Advanced</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Duration</span>
+              <select id="offer-duration">
+                <option value="30">30 minutes</option>
+                <option value="45">45 minutes</option>
+                <option value="60">60 minutes</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Credit cost (1–5)</span>
+              <input type="number" id="offer-cost" min="1" max="5" value="3" required />
+            </label>
+          </div>
+
+          <div class="slot-block">
+            <div class="slot-block-head">
+              <span>Time slots</span>
+              <button type="button" class="btn btn-outline btn-sm" id="add-slot-row-btn">+ Add Slot</button>
+            </div>
+            <div id="slot-inputs-list" class="slot-inputs-list"></div>
+          </div>
+
+          <button type="submit" class="btn btn-primary">Publish Offer</button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== OTP MODAL ==================== -->
+  <div id="otp-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="close-otp-modal" aria-label="Close">×</button>
+      <div class="modal-head">
+        <span class="modal-icon">✉️</span>
+        <h3>Sign in to SkillSwap</h3>
+        <p class="muted">Enter your email. We will send a 6-digit code.</p>
+      </div>
+
+      <div id="otp-feedback" class="modal-alert hidden"></div>
+
+      <form id="email-step-form" class="modal-form">
+        <label class="field">
+          <span>Full name</span>
+          <input type="text" id="auth-name" placeholder="Your name" />
+        </label>
+        <label class="field">
+          <span>College email</span>
+          <input type="email" id="auth-email" placeholder="you@skillswap.edu" required />
+        </label>
+        <button type="submit" class="btn btn-primary btn-block">Send OTP</button>
+      </form>
+
+      <form id="otp-step-form" class="modal-form hidden">
+        <div class="inbox-card" id="simulated-inbox-card"></div>
+        <label class="field">
+          <span>6-digit code</span>
+          <input type="text" id="auth-otp-input" inputmode="numeric" maxlength="6" placeholder="000000" />
+        </label>
+        <button type="submit" class="btn btn-primary btn-block">Verify &amp; Enter</button>
+        <div class="modal-links">
+          <button type="button" class="link-btn" id="resend-otp-btn">Resend OTP</button>
+          <button type="button" class="link-btn" id="change-email-btn">Change email</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
